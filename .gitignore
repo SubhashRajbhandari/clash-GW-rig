@@ -1,6 +1,5 @@
 node_modules/
 cypress/.auth/
-cypress/fixtures/credentials.json
 cypress/reports/
 cypress/screenshots/
 cypress/videos/
