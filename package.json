@@ -1,0 +1,18 @@
+{
+  "name": "versus-20-dollar-per-day",
+  "version": "1.0.0",
+  "main": "index.js",
+  "scripts": {
+    "cy:open": "cypress open",
+    "cy:auth": "cypress run --headed --spec cypress/e2e/setup-auth.cy.js",
+    "cy:run": "cypress run --spec cypress/e2e/discord-giveaway.cy.js",
+    "cy:run:headed": "cypress run --headed --spec cypress/e2e/discord-giveaway.cy.js"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "description": "Cypress test suite for Discord Clash.GG giveaway reaction",
+  "devDependencies": {
+    "cypress": "^16.6.0"
+  }
+}
