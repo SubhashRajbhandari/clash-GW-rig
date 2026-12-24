@@ -12,6 +12,9 @@ function getAuthFilePath(accountKey) {
 module.exports = defineConfig({
   e2e: {
     baseUrl: 'https://discord.com',
+    expose: {
+      ACCOUNTS: process.env.CYPRESS_ACCOUNTS || '',
+    },
     viewportWidth: 1440,
     viewportHeight: 900,
     defaultCommandTimeout: 15000,

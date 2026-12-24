@@ -12,7 +12,19 @@ describe('Discord Clash.GG Giveaway Reaction Suite', () => {
     cy.clearAllSessionStorage();
   });
 
-  credentials.forEach((account, index) => {
+  const accountFilter = (Cypress.expose('ACCOUNTS') || '')
+    .split(',')
+    .map((s) => s.trim().toLowerCase())
+    .filter(Boolean);
+
+  const targetAccounts =
+    accountFilter.length > 0
+      ? credentials.filter((acc) =>
+          accountFilter.includes(String(acc.username || '').toLowerCase())
+        )
+      : credentials;
+
+  targetAccounts.forEach((account, index) => {
     const accountKey = account.username || `account-${index + 1}`;
     const accountLabel = account.label || accountKey;
 

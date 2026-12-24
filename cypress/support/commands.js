@@ -31,6 +31,38 @@ Cypress.Commands.add('dismissPopups', (times = 5, intervalMs = 1000) => {
   }
 });
 
+const clickContinueInBrowserIfPrompted = () => {
+  cy.get('body').then(($body) => {
+    const $continueBtn = $body
+      .find('button, a, [role="button"]')
+      .filter((_, el) => /continue in browser/i.test(el.innerText || ''));
+    if ($continueBtn.length > 0) {
+      cy.wrap($continueBtn.first()).click({ force: true });
+    }
+  });
+};
+
+const waitForDiscordOutcome = () => {
+  // Retry until Discord either loads the app, shows "Continue in Browser", or redirects to /login
+  cy.get('body', { timeout: 60000 }).should(($body) => {
+    const onLogin =
+      window.location.pathname.includes('/login') ||
+      $body.find('input[name="email"]').length > 0;
+    const hasGuilds = $body.find('[data-list-id="guildsnav"]').length > 0;
+    const hasAppPrompt = /continue in browser/i.test($body.text() || '');
+    expect(
+      onLogin || hasGuilds || hasAppPrompt,
+      'Discord app, Continue in Browser prompt, or /login redirect'
+    ).to.be.true;
+  });
+};
+
+const waitForDiscordAppReady = () => {
+  waitForDiscordOutcome();
+  clickContinueInBrowserIfPrompted();
+  cy.get('[data-list-id="guildsnav"]', { timeout: 60000 }).should('be.visible');
+};
+
 Cypress.Commands.add('loginToDiscord', (username, password, waitTimeout = 180000) => {
   cy.visit('/login');
 
@@ -48,7 +80,7 @@ Cypress.Commands.add('loginToDiscord', (username, password, waitTimeout = 180000
 
   // Wait for navigation to /app or /channels (extended timeout when user is solving CAPTCHA/2FA manually)
   cy.url({ timeout: waitTimeout }).should('match', /\/channels|\/app/);
-  cy.get('[data-list-id="guildsnav"]', { timeout: 60000 }).should('be.visible');
+  waitForDiscordAppReady();
   cy.dismissPopups(5, 1000);
 });
 
@@ -75,7 +107,7 @@ const loginSaveAndNavigate = (accountKey, username, password, targetPath) => {
   cy.captureAndSaveAuthState(accountKey);
   if (targetPath && targetPath !== '/channels/@me') {
     cy.visit(targetPath);
-    cy.get('[data-list-id="guildsnav"]', { timeout: 60000 }).should('be.visible');
+    waitForDiscordAppReady();
     ensureTargetChannel(targetPath);
   }
 };
@@ -121,8 +153,12 @@ Cypress.Commands.add(
         },
       });
 
-      // Verify we stayed authenticated; if Discord expired the session, clear and re-login
-      cy.url({ timeout: 60000 }).then((currentUrl) => {
+      // Wait for Discord to either boot, show "Continue in Browser", or redirect to /login
+      waitForDiscordOutcome();
+      clickContinueInBrowserIfPrompted();
+      waitForDiscordOutcome();
+
+      cy.url().then((currentUrl) => {
         if (currentUrl.includes('/login')) {
           cy.log(`Saved session expired for "${accountKey}". Redirecting to login...`);
           cy.task('clearAuthState', accountKey);

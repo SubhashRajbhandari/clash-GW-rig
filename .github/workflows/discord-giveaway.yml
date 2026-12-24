@@ -1,0 +1,38 @@
+name: Discord Giveaway Suite
+
+on:
+  schedule:
+    - cron: '0 0 * * *'
+  workflow_dispatch:
+
+jobs:
+  cypress-run:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Restore saved Discord sessions
+        if: ${{ secrets.DISCORD_AUTH_ZIP_B64 != '' }}
+        run: |
+          mkdir -p cypress/.auth
+          echo "${{ secrets.DISCORD_AUTH_ZIP_B64 }}" | base64 -d > auth.zip
+          unzip -o auth.zip -d cypress/.auth
+          rm auth.zip
+
+      - name: Run Cypress tests in Chrome
+        uses: cypress-io/github-action@v6
+        with:
+          browser: chrome
+          command: npm run cy:run
+
+      - name: Upload test reports, screenshots, and videos
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: cypress-results
+          path: |
+            cypress/reports/
+            cypress/screenshots/
+            cypress/videos/
+          if-no-files-found: ignore
