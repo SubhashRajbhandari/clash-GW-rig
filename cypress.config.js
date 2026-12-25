@@ -1,6 +1,13 @@
 const fs = require('fs');
 const path = require('path');
 const { defineConfig } = require('cypress');
+const {
+  getEnabledAccounts,
+  loadAuthStateFromDb,
+  saveAuthStateToDb,
+  clearAuthStateInDb,
+  slimAuthPayload,
+} = require('./cypress/support/supabase');
 
 const AUTH_DIR = path.join(__dirname, 'cypress', '.auth');
 
@@ -14,6 +21,7 @@ module.exports = defineConfig({
     baseUrl: 'https://discord.com',
     expose: {
       ACCOUNTS: process.env.CYPRESS_ACCOUNTS || '',
+      DB_ACCOUNTS: null,
     },
     viewportWidth: 1440,
     viewportHeight: 900,
@@ -22,7 +30,13 @@ module.exports = defineConfig({
     chromeWebSecurity: false,
     video: true,
     screenshotOnRunFailure: true,
-    setupNodeEvents(on, config) {
+    async setupNodeEvents(on, config) {
+      // Load enabled accounts from Supabase when SUPABASE_URL & SUPABASE_SERVICE_ROLE_KEY are set
+      const dbAccounts = await getEnabledAccounts();
+      if (dbAccounts !== null) {
+        config.expose.DB_ACCOUNTS = dbAccounts;
+      }
+
       on('after:run', (results) => {
         const reportsDir = path.join(__dirname, 'cypress', 'reports');
         if (!fs.existsSync(reportsDir)) {
@@ -34,21 +48,37 @@ module.exports = defineConfig({
           'utf8'
         );
       });
+
       on('task', {
-        saveAuthState({ accountKey, cookies, localStorage }) {
+        async saveAuthState({ accountKey, cookies, localStorage }) {
+          const dbResult = await saveAuthStateToDb(accountKey, { cookies, localStorage });
+          if (dbResult !== undefined) {
+            return dbResult;
+          }
+
           if (!fs.existsSync(AUTH_DIR)) {
             fs.mkdirSync(AUTH_DIR, { recursive: true });
           }
           const filePath = getAuthFilePath(accountKey);
+          const slim = slimAuthPayload(cookies, localStorage);
           fs.writeFileSync(
             filePath,
-            JSON.stringify({ savedAt: new Date().toISOString(), cookies, localStorage }, null, 2),
+            JSON.stringify(
+              { savedAt: new Date().toISOString(), cookies: slim.cookies, localStorage: slim.localStorage },
+              null,
+              2
+            ),
             'utf8'
           );
           return filePath;
         },
 
-        loadAuthState(accountKey) {
+        async loadAuthState(accountKey) {
+          const dbResult = await loadAuthStateFromDb(accountKey);
+          if (dbResult !== undefined) {
+            return dbResult;
+          }
+
           const filePath = getAuthFilePath(accountKey);
           if (!fs.existsSync(filePath)) {
             return null;
@@ -56,7 +86,12 @@ module.exports = defineConfig({
           return JSON.parse(fs.readFileSync(filePath, 'utf8'));
         },
 
-        clearAuthState(accountKey) {
+        async clearAuthState(accountKey) {
+          const dbResult = await clearAuthStateInDb(accountKey);
+          if (dbResult !== undefined) {
+            return dbResult;
+          }
+
           const filePath = getAuthFilePath(accountKey);
           if (fs.existsSync(filePath)) {
             fs.unlinkSync(filePath);

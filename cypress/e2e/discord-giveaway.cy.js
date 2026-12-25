@@ -1,4 +1,4 @@
-const credentials = require('../fixtures/credentials.json');
+const fallbackCredentials = require('../fixtures/credentials.json');
 
 describe('Discord Clash.GG Giveaway Reaction Suite', () => {
   const FIRST_CHANNEL_URL = '/channels/878524647237357589/1401674416340861029';
@@ -12,6 +12,11 @@ describe('Discord Clash.GG Giveaway Reaction Suite', () => {
     cy.clearAllSessionStorage();
   });
 
+  const dbAccounts = Cypress.expose('DB_ACCOUNTS');
+  const allAccounts = (Array.isArray(dbAccounts) ? dbAccounts : fallbackCredentials).filter(
+    (acc) => acc.enabled !== false
+  );
+
   const accountFilter = (Cypress.expose('ACCOUNTS') || '')
     .split(',')
     .map((s) => s.trim().toLowerCase())
@@ -19,10 +24,10 @@ describe('Discord Clash.GG Giveaway Reaction Suite', () => {
 
   const targetAccounts =
     accountFilter.length > 0
-      ? credentials.filter((acc) =>
+      ? allAccounts.filter((acc) =>
           accountFilter.includes(String(acc.username || '').toLowerCase())
         )
-      : credentials;
+      : allAccounts;
 
   targetAccounts.forEach((account, index) => {
     const accountKey = account.username || `account-${index + 1}`;

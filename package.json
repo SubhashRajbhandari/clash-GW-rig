@@ -6,13 +6,15 @@
     "cy:open": "cypress open",
     "cy:auth": "cypress run --browser chrome --headed --spec cypress/e2e/setup-auth.cy.js",
     "cy:run": "cypress run --browser chrome --spec cypress/e2e/discord-giveaway.cy.js",
-    "cy:run:headed": "cypress run --browser chrome --headed --spec cypress/e2e/discord-giveaway.cy.js"
+    "cy:run:headed": "cypress run --browser chrome --headed --spec cypress/e2e/discord-giveaway.cy.js",
+    "db:seed": "node scripts/seed-supabase.js"
   },
   "keywords": [],
   "author": "",
   "license": "ISC",
   "description": "Cypress test suite for Discord Clash.GG giveaway reaction",
   "devDependencies": {
+    "@supabase/supabase-js": "^2.121.0",
     "cypress": "^16.6.0"
   }
 }

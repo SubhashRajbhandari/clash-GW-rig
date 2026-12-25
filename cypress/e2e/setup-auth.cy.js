@@ -1,10 +1,10 @@
-const credentials = require('../fixtures/credentials.json');
+const fallbackCredentials = require('../fixtures/credentials.json');
 
 /**
  * Run this spec once in headed mode (`npm run cy:auth`) so you can manually
  * complete any Discord CAPTCHA / 2FA per account. Once logged in, the session
- * (cookies + localStorage) is saved to `cypress/.auth/<account>.json` and reused
- * automatically by `discord-giveaway.cy.js` for future regression runs.
+ * (cookies + localStorage) is saved to Supabase (when configured) or
+ * `cypress/.auth/<account>.json` and reused automatically by `discord-giveaway.cy.js`.
  */
 describe('Discord One-Time Auth Bootstrap', () => {
   beforeEach(() => {
@@ -13,7 +13,12 @@ describe('Discord One-Time Auth Bootstrap', () => {
     cy.clearAllSessionStorage();
   });
 
-  credentials.forEach((account, index) => {
+  const dbAccounts = Cypress.expose('DB_ACCOUNTS');
+  const allAccounts = (Array.isArray(dbAccounts) ? dbAccounts : fallbackCredentials).filter(
+    (acc) => acc.enabled !== false
+  );
+
+  allAccounts.forEach((account, index) => {
     const accountKey = account.username || `account-${index + 1}`;
     const accountLabel = account.label || accountKey;
 
@@ -25,4 +30,3 @@ describe('Discord One-Time Auth Bootstrap', () => {
     });
   });
 });
-

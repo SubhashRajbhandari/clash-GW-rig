@@ -12,16 +12,11 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Restore saved Discord sessions
-        if: ${{ secrets.DISCORD_AUTH_ZIP_B64 != '' }}
-        run: |
-          mkdir -p cypress/.auth
-          echo "${{ secrets.DISCORD_AUTH_ZIP_B64 }}" | base64 -d > auth.zip
-          unzip -o auth.zip -d cypress/.auth
-          rm auth.zip
-
       - name: Run Cypress tests in Chrome
         uses: cypress-io/github-action@v6
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
         with:
           browser: chrome
           command: npm run cy:run
